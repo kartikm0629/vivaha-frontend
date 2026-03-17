@@ -1,0 +1,518 @@
+@import './theme.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─── Noise texture filter — adds micro-depth to flat bg without breaking colour ─── */
+/* Applied via .bg-noise class on surfaces that need it */
+.bg-noise {
+  position: relative;
+}
+.bg-noise::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  mix-blend-mode: overlay;
+  z-index: 0;
+}
+
+/* ─── Base ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.65;
+  letter-spacing: 0.01em;
+  /* Smooth theme transitions — apply only outside reduced-motion */
+  transition: background-color 200ms cubic-bezier(0.4,0,0.2,1),
+              color 200ms cubic-bezier(0.4,0,0.2,1);
+}
+
+/* Smooth transition on all major surface elements */
+.surface, [style*="var(--bg-card)"], [style*="var(--bg-sidebar)"] {
+  transition: background-color 200ms cubic-bezier(0.4,0,0.2,1),
+              border-color 200ms cubic-bezier(0.4,0,0.2,1);
+}
+
+/* ─── Reduced motion ─── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  body {
+    transition: none !important;
+  }
+}
+
+/* ─── Scrollbar ─── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* ─── Focus ─── */
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+  /* Fallback for Safari <15.4 that doesn't support color-mix() */
+  box-shadow: 0 0 0 4px rgba(200, 88, 26, 0.15);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-primary) 15%, transparent);
+}
+/* Explicitly reset for mouse users — only keyboard navigation gets the ring */
+:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+/* ─── Skip link ─── */
+.skip-link {
+  position: absolute; top: -100%; left: 1rem; z-index: 9999;
+  padding: .5rem 1rem; background: var(--accent-primary); color: white;
+  border-radius: var(--radius-md); font-size: 14px; font-weight: 500;
+  text-decoration: none; transition: top .1s;
+  font-family: var(--font-sans);
+}
+.skip-link:focus { top: 1rem; }
+
+/* ─── Screen-reader only ─── */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border-width: 0;
+}
+
+/* Hide scrollbar for rails/chips while keeping scroll (Safari/Chrome/Firefox). */
+.hide-scrollbar { scrollbar-width: none; }
+.hide-scrollbar::-webkit-scrollbar { display: none; }
+
+@layer components {
+  /* Typography */
+  .font-display  { font-family: var(--font-heading); }
+  .font-heading  { font-family: var(--font-heading); }
+
+  /* Surface / card */
+  .surface {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
+  .shadow-card  { box-shadow: var(--shadow-sm); }
+
+  /* RSVP badge utilities — dark-mode-safe */
+  /* rgba fallbacks first for Safari <15.4, then color-mix override */
+  .badge-confirmed { background: rgba(45, 122, 79, 0.12);  background: color-mix(in srgb, var(--success) 12%, transparent); color: var(--success); }
+  .badge-pending   { background: rgba(180, 83, 9, 0.12);   background: color-mix(in srgb, var(--warning) 12%, transparent); color: var(--warning); }
+  .badge-declined  { @apply bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300; }
+  .badge-maybe     { background: rgba(29, 111, 164, 0.12); background: color-mix(in srgb, var(--info) 12%, transparent);    color: var(--info);    }
+
+  /* Skeleton */
+  .skeleton {
+    background: var(--bg-hover);
+    border-radius: 4px;
+    animation: skeleton-pulse 1.5s ease-in-out infinite;
+  }
+
+  /* Event type CSS custom property tokens — light + dark */
+  .event-mehendi  { --event-color: #16a34a; --event-bg: #dcfce7; }
+  .event-haldi    { --event-color: #ca8a04; --event-bg: #fef9c3; }
+  .event-sangeet  { --event-color: #7c3aed; --event-bg: #ede9fe; }
+  .event-ceremony { --event-color: #c44320; --event-bg: rgba(192, 57, 43, 0.10); --event-bg: color-mix(in srgb, var(--danger) 10%, transparent); }
+  .event-reception{ --event-color: #1d4ed8; --event-bg: #dbeafe; }
+  .event-custom   { --event-color: #64748b; --event-bg: var(--bg-muted); }
+
+  .dark .event-mehendi  { --event-color: #4ade80; --event-bg: rgba(74,222,128,0.12); }
+  .dark .event-haldi    { --event-color: #fbbf24; --event-bg: rgba(251,191,36,0.12); }
+  .dark .event-sangeet  { --event-color: #a78bfa; --event-bg: rgba(167,139,250,0.12); }
+  .dark .event-ceremony { --event-color: #f87171; --event-bg: rgba(248,113,113,0.12); }
+  .dark .event-reception{ --event-color: var(--info); --event-bg: rgba(96,165,250,0.12); }
+  .dark .event-custom   { --event-color: #94a3b8; --event-bg: rgba(148,163,184,0.12); }
+
+  /* Input focus ring — stronger in dark mode */
+  .input-focus {
+    @apply focus:border-[var(--accent-primary)] focus:outline-none;
+    @apply focus:ring-2 focus:ring-[var(--accent-primary)]/25;
+    @apply dark:focus:ring-[var(--accent-primary)]/45;
+  }
+
+  /* Native select dark mode */
+  select { color-scheme: light; }
+  .dark select { color-scheme: dark; }
+  /* Date/time inputs — force matching color-scheme so native calendar widget aligns with dark mode */
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"],
+  input[type="month"],
+  input[type="week"] { color-scheme: light; }
+  .dark input[type="date"],
+  .dark input[type="time"],
+  .dark input[type="datetime-local"],
+  .dark input[type="month"],
+  .dark input[type="week"] { color-scheme: dark; }
+}
+
+/* ─── Animations ─── */
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-20px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes rotateSlow {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* Spring overshoot for modals / cards */
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(24px); }
+  80%  { opacity: 1; transform: translateY(-3px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Task check circle: scale-up → check draw → settle */
+@keyframes checkBounce {
+  0%   { transform: scale(1); }
+  30%  { transform: scale(1.25); }
+  55%  { transform: scale(0.88); }
+  75%  { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+/* Check stroke draw-on */
+@keyframes checkDraw {
+  from { stroke-dashoffset: 12; opacity: 0; }
+  to   { stroke-dashoffset: 0;  opacity: 1; }
+}
+
+/* Heartbeat — 2s cardiac rhythm */
+@keyframes heartbeat {
+  0%, 100% { transform: scale(1); }
+  14%      { transform: scale(1.18); }
+  28%      { transform: scale(1); }
+  42%      { transform: scale(1.12); }
+  56%      { transform: scale(1); }
+}
+
+/* Gentle float for empty state icons */
+@keyframes floatIcon {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-6px); }
+}
+
+/* Slide-in from right for FAB label */
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(10px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* Count-up shimmer on stat numbers */
+@keyframes countUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Progress bar fill from left */
+@keyframes progressFill {
+  from { width: 0%; }
+}
+
+.animate-fade-in     { animation: fadeIn 0.3s ease-out both; }
+.animate-slide-up    { animation: slideUp 0.4s cubic-bezier(0.34,1.56,0.64,1) both; }
+.animate-slide-left  { animation: slideInLeft 0.3s ease-out both; }
+.animate-scale-in    { animation: scaleIn 0.2s ease-out both; }
+.animate-rotate-slow { animation: rotateSlow 40s linear infinite; }
+.animate-heartbeat   { animation: heartbeat 2s ease-in-out infinite; }
+.animate-float       { animation: floatIcon 3s ease-in-out infinite; }
+.animate-check       { animation: checkBounce 0.45s cubic-bezier(0.34,1.56,0.64,1) both; }
+.animate-count-up    { animation: countUp 0.5s ease-out both; }
+.animate-progress    { animation: progressFill 0.8s ease-out both; }
+
+/* FAB — floating action button */
+.fab {
+  position: fixed;
+  bottom: calc(var(--bottom-nav-offset) + 16px);
+  right: 20px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px; height: 52px;
+  border-radius: 50%;
+  background: var(--accent-primary);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(200,88,26,0.4);
+  transition: transform 0.2s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.2s ease;
+}
+.fab:hover { transform: scale(1.08); box-shadow: 0 6px 28px rgba(200,88,26,0.5); }
+.fab:active { transform: scale(0.94); }
+.dark .fab { box-shadow: 0 4px 20px rgba(232,144,74,0.35); }
+
+/* Bottom-nav sliding pill indicator */
+.bottom-nav-pill {
+  position: absolute;
+  bottom: 0;
+  height: 3px;
+  width: 32px;
+  background: var(--accent-primary);
+  border-radius: 99px 99px 0 0;
+  transition: left 0.28s cubic-bezier(0.4,0,0.2,1);
+}
+
+/* Drag handle for bottom-sheet modals */
+.modal-drag-handle {
+  width: 36px; height: 4px;
+  border-radius: 99px;
+  background: var(--border-strong);
+  margin: 0 auto 4px;
+  flex-shrink: 0;
+}
+
+/* Quick-add input row */
+.quick-add-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1.5px dashed var(--border-strong);
+  background: var(--bg-card);
+  transition: border-color 0.15s, box-shadow 0.15s;
+  margin-bottom: 12px;
+}
+.quick-add-row:focus-within {
+  border-color: var(--accent-primary);
+  border-style: solid;
+  box-shadow: 0 0 0 3px var(--accent-muted);
+}
+
+/* Tablet-specific sidebar min-width */
+@media (min-width: 768px) and (max-width: 1024px) {
+  :root {
+    --sidebar-width: 220px;
+  }
+}
+
+/* ─── Mandala background system ─── */
+.mandala-background {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mandala-layer {
+  position: absolute;
+  top: 50%;
+  left: 68%;
+  transform: translate3d(-50%, -50%, 0);
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.mandala-layer--primary {
+  width: min(116vmax, 96rem);
+  height: min(116vmax, 96rem);
+  opacity: 0.07;
+}
+
+.mandala-layer--orbit {
+  width: min(132vmax, 108rem);
+  height: min(132vmax, 108rem);
+  opacity: 0.05;
+}
+
+.mandala-layer--lines {
+  width: min(140vmax, 112rem);
+  height: min(140vmax, 112rem);
+  opacity: 0.03;
+}
+
+.dark .mandala-layer--primary { opacity: 0.10;  }
+.dark .mandala-layer--orbit   { opacity: 0.065; }
+.dark .mandala-layer--lines   { opacity: 0.04;  }
+
+.mandala-rotate {
+  animation: mandala-spin 80s linear infinite;
+}
+
+.mandala-counter-rotate {
+  animation: mandala-spin-reverse 120s linear infinite;
+}
+
+@keyframes mandala-spin {
+  from { transform: translate3d(-50%, -50%, 0) rotate(0deg); }
+  to   { transform: translate3d(-50%, -50%, 0) rotate(360deg); }
+}
+
+@keyframes mandala-spin-reverse {
+  from { transform: translate3d(-50%, -50%, 0) rotate(0deg); }
+  to   { transform: translate3d(-50%, -50%, 0) rotate(-360deg); }
+}
+
+@media (max-width: 640px) {
+  .mandala-layer--primary {
+    width: min(140vmax, 68rem);
+    height: min(140vmax, 68rem);
+    opacity: 0.035;
+  }
+  .mandala-layer--orbit,
+  .mandala-layer--lines {
+    width: min(156vmax, 76rem);
+    height: min(156vmax, 76rem);
+    opacity: 0.025;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mandala-rotate,
+  .mandala-counter-rotate {
+    animation: none;
+    transform: translate3d(-50%, -50%, 0);
+  }
+}
+
+/* ─── PremiumGuard overlay ─── */
+:root {
+  --premium-overlay-bg: rgba(255, 248, 245, 0.90);
+}
+.dark {
+  --premium-overlay-bg: rgba(15, 6, 3, 0.90);
+}
+
+/* ─── GlowButton hover ─── */
+.glow-btn:hover .glow-btn__overlay { opacity: 1; }
+.glow-btn:active { transform: scale(0.98); }
+@media (prefers-reduced-motion: reduce) {
+  .glow-btn, .glow-btn .glow-btn__overlay { transition: none !important; }
+}
+
+/* ─── Vendor handoff pulse ─── */
+@keyframes pulse-subtle {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.65; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [style*="pulse-subtle"] { animation: none !important; }
+}
+
+/* ─── Feature card reveal animation ─── */
+.feature-card {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+.feature-card.card-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+/* No-JS fallback: show cards immediately when scripting is disabled */
+@media (scripting: none) {
+  .feature-card {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ─── GlowButton inverted variant (white bg, accent text) ─── */
+/* The ::before white glow is invisible on a white button — swap to terracotta tint */
+.glow-btn--inverted::before {
+  background: radial-gradient(
+    circle,
+    rgba(200, 88, 26, 0.18) 0%,
+    transparent 65%
+  ) !important;
+}
+.glow-btn--inverted:hover {
+  box-shadow: 0 8px 32px rgba(200, 88, 26, 0.35) !important;
+}
+
+
+@keyframes strikethrough {
+  from { stroke-dashoffset: 200; opacity: 0; }
+  to   { stroke-dashoffset: 0;   opacity: 1; }
+}
+
+/* ─── Hero gradient stripe shimmer ─── */
+@keyframes shimmerStripe {
+  0%, 100% { background-position: 0% center; }
+  50%       { background-position: 100% center; }
+}
+
+/* ─── Planning arc on-track pulse ─── */
+@keyframes progressPulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.65; }
+}
+
+/* ─── Planner section — professional B2B layer ─── */
+/* Applied via [data-planner="true"] on the root layout div */
+[data-planner="true"] {
+  --bg-primary:    #f7f7f5;
+  --bg-secondary:  #f2f2f0;
+  --bg-card:       #ffffff;
+  --bg-sidebar:    #f4f4f2;
+  --bg-hover:      #ebebea;
+  --bg-muted:      #efefed;
+  --bg-surface:    #ffffff;
+
+  --text-primary:   #1a1a18;
+  --text-secondary: #4a4a47;
+  --text-muted:     #767672;
+
+  --border:        #e2e2dd;
+  --border-strong: #cececa;
+
+  --shadow-sm:  0 1px 3px rgba(0,0,0,0.06);
+  --shadow-md:  0 4px 16px rgba(0,0,0,0.08);
+  --shadow-lg:  0 8px 32px rgba(0,0,0,0.10);
+
+  /* Planner heading uses the sans font — NOT Cormorant Garamond */
+  --font-heading: var(--font-body, 'Jost', system-ui, sans-serif);
+}
+
+/* Dark mode planner layer */
+.dark [data-planner="true"] {
+  --bg-primary:    #111110;
+  --bg-secondary:  #161615;
+  --bg-card:       #1c1c1a;
+  --bg-sidebar:    #141413;
+  --bg-hover:      #242422;
+  --bg-muted:      #1a1a18;
+  --bg-surface:    #1c1c1a;
+
+  --text-primary:   #f0f0ed;
+  --text-secondary: #a8a8a4;
+  --text-muted:     #787874;
+
+  --border:        #2a2a28;
+  --border-strong: #3a3a38;
+
+  --shadow-sm:  0 1px 3px rgba(0,0,0,0.4);
+  --shadow-md:  0 4px 16px rgba(0,0,0,0.5);
+  --shadow-lg:  0 8px 32px rgba(0,0,0,0.6);
+
+  --font-heading: var(--font-body, 'Jost', system-ui, sans-serif);
+}
